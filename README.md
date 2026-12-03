@@ -139,13 +139,31 @@ To debug the API locally while using the Docker database, stop the API container
 ```powershell
 docker compose stop api
 docker compose up --detach --wait postgres
-$env:ConnectionStrings__CookEase = 'Host=localhost;Port=5435;Database=cookease;Username=cookease;Password="<password-from-.env>";Timeout=5'
+```
+
+For each development machine, right-click **CookEase.Api** in Visual Studio and select **Manage User Secrets**. Add this setting, replacing the password placeholder and matching any database settings changed in `.env`:
+
+```json
+{
+  "ConnectionStrings:CookEase": "Host=localhost;Port=5435;Database=cookease;Username=cookease;Password=\"<password-from-.env>\";Timeout=5"
+}
+```
+
+User Secrets are stored outside the repository and loaded automatically by the `Development` launch profile. The local API does not automatically load `.env`. Update the secret if the database credentials change.
+
+Start the **http** profile in Visual Studio, or run:
+
+```powershell
 dotnet run --project Backend/src/CookEase.Api
 ```
 
-Replace the password placeholder and match any database settings changed in `.env`. The local API does not automatically load `.env`. Stop the local process before restarting the API container.
+Stop the local process before restarting the API container with `docker compose up --detach api`.
 
 Architecture and infrastructure references: [Microsoft Clean Architecture guidance](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures), [.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core), [Npgsql EF Core provider](https://www.npgsql.org/efcore/), [Docker startup ordering](https://docs.docker.com/compose/how-tos/startup-order/), and [container restart policies](https://docs.docker.com/engine/containers/start-containers-automatically/).
+
+## Image recognition
+
+Upload a JPEG/PNG to `POST /api/imageRecognition` to get food JSON from Gemini or OpenAI. The current test photos are in `Backend/tests/refridgerator test images`. Run the opt-in endpoint test to upload each image through the controller and save its response for review. See [setup and real-photo testing instructions](Backend/ImageRecognition.md). Offline tests verify the integration, and a separate optional comparison test scores labelled images across models. API keys and real sample images are needed for live testing; no provider has been selected as best yet.
 
 ## Potential external resources
 

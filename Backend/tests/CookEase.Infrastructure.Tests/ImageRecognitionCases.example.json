@@ -1,0 +1,14 @@
+[
+  {
+    "imagePath": "fridge.jpg",
+    "expectedItemNames": ["Milk", "Eggs", "Apple"]
+  },
+  {
+    "imagePath": "receipt.png",
+    "expectedItemNames": ["Banana", "Yogurt"]
+  },
+  {
+    "imagePath": "empty-counter.jpg",
+    "expectedItemNames": []
+  }
+]

@@ -1,11 +1,183 @@
 @CookEase_HostAddress = http://localhost:8080
+@AccessToken = REPLACE_WITH_VALID_ACCESS_TOKEN
+@MissingItemId = 00000000-0000-0000-0000-000000000000
 
+# REAL PHOTO TESTS
+# Current photos: Backend/tests/refridgerator test images/1.jpg and 2.jpg.
+# See Backend/ImageRecognition.md for the folder-based endpoint test that works
+# today without login endpoints. It uses test-host authentication and the real AI API.
+# The multipart examples below require a real AccessToken against a running API.
+# File-body multipart syntax is supported by VS Code REST Client; Visual Studio
+# 2022's built-in HTTP editor does not support it. Use Postman/curl there instead.
+
+# SETUP
+# Start the current API build and PostgreSQL before sending requests.
+# Live CRUD requires database migrations and an authenticated account with a
+# matching UserProfiles record. Migrations and login endpoints are not implemented yet.
+# This file does not create an account or issue a token. Once login is available,
+# set AccessToken above to its access token (without the "Bearer " prefix).
+# Do not commit real access tokens.
+# Send each request individually using Send Request, in the numbered order below.
+# Requests referencing createFridgeItem require a successful 201 response from step 1.
+# These are manual checks: compare each response with the expected status comment.
+# To test another existing item, replace {{createFridgeItem.response.body.$.id}}
+# in the relevant URL with that item's ID.
+# Unit: Piece=1, Gram=2, Kilogram=3, Milliliter=4, Liter=5.
+# StorageLocation: Refrigerator=1, Freezer=2, Pantry=3, Countertop=4.
+
+### API identity - expected 200 with { "name": "CookEase API" }
+GET {{CookEase_HostAddress}}/
+Accept: application/json
+
+### Recognize a refrigerator photo - expected 200 with items and warnings; no inventory saved
+POST {{CookEase_HostAddress}}/api/imageRecognition
+Authorization: Bearer {{AccessToken}}
+Content-Type: multipart/form-data; boundary=CookEaseImageBoundary
+Accept: application/json
+
+--CookEaseImageBoundary
+Content-Disposition: form-data; name="image"; filename="1.jpg"
+Content-Type: image/jpeg
+
+< ../../tests/refridgerator test images/1.jpg
+--CookEaseImageBoundary--
+
+### Recognize the second refrigerator photo - expected 200; unknown quantities/dates should be null
+POST {{CookEase_HostAddress}}/api/imageRecognition
+Authorization: Bearer {{AccessToken}}
+Content-Type: multipart/form-data; boundary=CookEaseImageBoundary
+Accept: application/json
+
+--CookEaseImageBoundary
+Content-Disposition: form-data; name="image"; filename="2.jpg"
+Content-Type: image/jpeg
+
+< ../../tests/refridgerator test images/2.jpg
+--CookEaseImageBoundary--
+
+### Liveness - expected 200 with Healthy
 GET {{CookEase_HostAddress}}/health/live
 
-###
-
+### Database readiness - expected 200 with Healthy; 503 if PostgreSQL is unavailable
 GET {{CookEase_HostAddress}}/health/ready
 
-###
-
+### OpenAPI document - expected 200 in Development; 404 otherwise
 GET {{CookEase_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+### 1. Add an item - expected 201, an item DTO, and a Location header
+# @name createFridgeItem
+POST {{CookEase_HostAddress}}/api/fridgeItems
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "itemName": "HTTP test milk",
+  "amount": 1.5,
+  "unit": 5,
+  "expirationDate": "2026-12-01",
+  "storageLocation": 1
+}
+
+### 2. Get all items - expected 200; includes the new item and only this user's items
+GET {{CookEase_HostAddress}}/api/fridgeItems
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### 3. Get the created item by ID - expected 200 with the same ID and amount 1.5
+GET {{CookEase_HostAddress}}/api/fridgeItems/{{createFridgeItem.response.body.$.id}}
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### 4. Update the item - expected 204 with no body
+# PUT replaces all editable fields. Null expirationDate clears the date.
+PUT {{CookEase_HostAddress}}/api/fridgeItems/{{createFridgeItem.response.body.$.id}}
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "itemName": "HTTP test frozen milk",
+  "amount": 0.5,
+  "unit": 5,
+  "expirationDate": null,
+  "storageLocation": 2
+}
+
+### 5. Verify the update - expected 200, amount 0.5, storageLocation 2, expirationDate null
+# The ID and addedAt must match the original creation response.
+GET {{CookEase_HostAddress}}/api/fridgeItems/{{createFridgeItem.response.body.$.id}}
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### 6. Reject an invalid update - expected 400; the existing item must stay unchanged
+PUT {{CookEase_HostAddress}}/api/fridgeItems/{{createFridgeItem.response.body.$.id}}
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "itemName": "Invalid update",
+  "amount": 0,
+  "unit": 5,
+  "expirationDate": null,
+  "storageLocation": 2
+}
+
+### 7. Verify the rejected update - expected 200 with the values from step 4
+GET {{CookEase_HostAddress}}/api/fridgeItems/{{createFridgeItem.response.body.$.id}}
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### 8. Delete the created test item - expected 204 with no body
+DELETE {{CookEase_HostAddress}}/api/fridgeItems/{{createFridgeItem.response.body.$.id}}
+Authorization: Bearer {{AccessToken}}
+
+### 9. Verify deletion - expected 404
+GET {{CookEase_HostAddress}}/api/fridgeItems/{{createFridgeItem.response.body.$.id}}
+Authorization: Bearer {{AccessToken}}
+
+### Reject an invalid add - expected 400; no item is created
+POST {{CookEase_HostAddress}}/api/fridgeItems
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "itemName": " ",
+  "amount": -1,
+  "unit": 999,
+  "expirationDate": null,
+  "storageLocation": 999
+}
+
+### Get a nonexistent item - expected 404
+GET {{CookEase_HostAddress}}/api/fridgeItems/{{MissingItemId}}
+Authorization: Bearer {{AccessToken}}
+
+### Update a nonexistent item - expected 404 (the body is valid)
+PUT {{CookEase_HostAddress}}/api/fridgeItems/{{MissingItemId}}
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "itemName": "Missing item",
+  "amount": 1,
+  "unit": 1,
+  "expirationDate": null,
+  "storageLocation": 1
+}
+
+### Delete a nonexistent item - expected 404
+DELETE {{CookEase_HostAddress}}/api/fridgeItems/{{MissingItemId}}
+Authorization: Bearer {{AccessToken}}
+
+### Reject an unauthenticated request - expected 401
+# No Authorization header. If the HTTP client has saved authentication cookies,
+# clear them first so this request is genuinely unauthenticated.
+GET {{CookEase_HostAddress}}/api/fridgeItems
+Accept: application/json
+
+# OPTIONAL OWNERSHIP CHECK
+# Before step 8, replace AccessToken with a different user's valid access token.
+# Re-send steps 3, 4, and 8: each must return 404 for the first user's item.
+# Step 2 must not include the first user's item. Restore the original user's token
+# before continuing the normal sequence and deleting the test item.

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <RunConfiguration>
+    <TestCaseFilter>Category=LiveImageRecognitionEndpoint</TestCaseFilter>
+    <EnvironmentVariables>
+      <!-- Selecting this file opts into real provider calls for the photos. -->
+      <COOKEASE_RUN_LIVE_VISION_TESTS>1</COOKEASE_RUN_LIVE_VISION_TESTS>
+      <!-- Relative to the test assembly's bin/Debug-or-Release/net10.0 directory. -->
+      <COOKEASE_VISION_IMAGES>../../../../refridgerator test images</COOKEASE_VISION_IMAGES>
+    </EnvironmentVariables>
+  </RunConfiguration>
+</RunSettings>

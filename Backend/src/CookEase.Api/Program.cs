@@ -1,5 +1,6 @@
 using CookEase.Infrastructure;
 using CookEase.Infrastructure.Extensions;
+using CookEase.Infrastructure.ImageRecognition;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +11,7 @@ var connectionString = builder.Configuration.GetConnectionString("CookEase")
 
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddInfrastructureServices();
+builder.Services.AddImageRecognition(builder.Configuration);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();

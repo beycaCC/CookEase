@@ -1,8 +1,9 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <UserSecretsId>930a7a8b-07bb-41d2-811d-83aaeb9dc4fd</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../CookEase.Application/CookEase.Application.csproj" />

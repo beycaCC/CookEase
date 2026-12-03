@@ -9,3 +9,5 @@ TestResults/
 !.env.example
 **/appsettings.Local.json
 .DS_Store
+image-recognition-local/
+Backend/tests/refridgerator test images/results/
